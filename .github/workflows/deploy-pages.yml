@@ -1,0 +1,56 @@
+name: Deploy SetinStudio Suite 1.0 su GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepara cartella pubblica (_site)
+        run: |
+          mkdir -p _site
+          [ -d shared ] && cp -r shared _site/
+          [ -d project-operatore ] && cp -r project-operatore _site/
+          [ -d project-amministrazione ] && cp -r project-amministrazione _site/
+          # Pagina di redirect di sicurezza sulla root verso il portale operatore
+          cat << 'EOF' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="it">
+          <head>
+            <meta charset="UTF-8">
+            <meta http-equiv="refresh" content="0; url=./project-operatore/index.html">
+            <title>SetinStudio Suite 1.0</title>
+          </head>
+          <body></body>
+          </html>
+          EOF
+
+      - name: Configura GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Carica artefatto Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy su GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
