@@ -1,4 +1,4 @@
-name: Deploy GitHub Pages
+name: Deploy SetinStudio Suite 1.0 su GitHub Pages
 
 on:
   push:
@@ -15,41 +15,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Pages
+      - name: Prepara cartella pubblica (_site)
+        run: |
+          mkdir -p _site
+          [ -d shared ] && cp -r shared _site/
+          [ -d project-operatore ] && cp -r project-operatore _site/
+          [ -d project-amministrazione ] && cp -r project-amministrazione _site/
+          # Pagina di redirect di sicurezza sulla root verso il portale operatore
+          cat << 'EOF' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="it">
+          <head>
+            <meta charset="UTF-8">
+            <meta http-equiv="refresh" content="0; url=./project-operatore/index.html">
+            <title>SetinStudio Suite 1.0</title>
+          </head>
+          <body></body>
+          </html>
+          EOF
+
+      - name: Configura GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Assemble _site directory
-        run: |
-          rm -rf _site
-          mkdir -p _site
-          if [ -f index.html ]; then
-            cp index.html _site/
-          fi
-          for dir in shared project-operatore project-amministrazione; do
-            if [ -d "$dir" ]; then
-              cp -r "$dir" "_site/$dir"
-            fi
-          done
-          touch _site/.nojekyll
-
-      - name: Upload artifact
+      - name: Carica artefatto Pages
         uses: actions/upload-pages-artifact@v3
         with:
           path: "_site"
 
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy su GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
